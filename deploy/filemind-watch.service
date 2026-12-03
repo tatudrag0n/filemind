@@ -1,0 +1,18 @@
+[Unit]
+Description=FileMind watcher (local AI file organizer)
+Documentation=file://%h/filemind/README.md
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/filemind
+Environment=PYTHONIOENCODING=utf-8
+# モデルを変えるときは --model を追加 (例: --model qwen3b)
+ExecStart=/usr/bin/python3 -m filemind watch --ai auto
+Restart=on-failure
+RestartSec=15
+# 状態は ~/.local/share/filemind か、config の safety.journal_dir
+Environment=FILEMIND_HOME=%h/.local/share/filemind
+
+[Install]
+WantedBy=default.target

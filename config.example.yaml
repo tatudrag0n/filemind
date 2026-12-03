@@ -1,0 +1,230 @@
+model:
+  provider: auto
+  name: inkling-2-mini-sq-10
+  base_url: http://127.0.0.1:8080/v1
+  api_key: strata-local
+  api_key_env: FILEMIND_API_KEY
+  model_candidates:
+  - inkling-2-mini-sq-10
+  - strata
+  timeout: 120
+  keep_alive: 10m
+  fallbacks:
+  - provider: ollama
+    name: qwen2.5:3b
+    base_url: http://127.0.0.1:11434
+paths:
+  watch:
+  - ~/Downloads
+  target_root: null
+  trash_duplicates: _Duplicates
+categories:
+- name: Documents
+  folder: 01_Documents
+  description: 文書・資料・契約書・請求書・レポート (PDF/Word/テキスト)
+  extensions:
+  - .pdf
+  - .doc
+  - .docx
+  - .rtf
+  - .odt
+  - .txt
+  - .md
+- name: Spreadsheets
+  folder: 02_Spreadsheets
+  description: 表計算・CSV・集計データ
+  extensions:
+  - .xls
+  - .xlsx
+  - .xlsm
+  - .csv
+  - .ods
+  - .tsv
+- name: Presentations
+  folder: 03_Presentations
+  description: スライド・プレゼン資料
+  extensions:
+  - .ppt
+  - .pptx
+  - .odp
+  - .key
+- name: Images
+  folder: 04_Images
+  description: 写真・スクリーンショット・画像素材・アイコン
+  extensions:
+  - .jpg
+  - .jpeg
+  - .png
+  - .gif
+  - .webp
+  - .bmp
+  - .svg
+  - .heic
+  - .avif
+  - .tif
+  - .tiff
+- name: Video
+  folder: 05_Video
+  description: 動画・録画・映像素材
+  extensions:
+  - .mp4
+  - .mov
+  - .mkv
+  - .avi
+  - .webm
+  - .wmv
+  - .flv
+  - .m4v
+- name: Audio
+  folder: 06_Audio
+  description: 音楽・音声・効果音・ボイスメモ
+  extensions:
+  - .mp3
+  - .wav
+  - .flac
+  - .m4a
+  - .aac
+  - .ogg
+  - .opus
+  - .wma
+  - .aiff
+- name: Archives
+  folder: 07_Archives
+  description: 圧縮ファイル・バックアップ
+  extensions:
+  - .zip
+  - .rar
+  - .7z
+  - .tar
+  - .gz
+  - .bz2
+  - .xz
+  - .tgz
+- name: Code
+  folder: 08_Code
+  description: ソースコード・設定ファイル・スクリプト
+  extensions:
+  - .py
+  - .js
+  - .ts
+  - .tsx
+  - .jsx
+  - .json
+  - .yaml
+  - .yml
+  - .html
+  - .css
+  - .sh
+  - .ps1
+  - .rs
+  - .go
+  - .java
+  - .c
+  - .cpp
+  - .h
+  - .sql
+  - .toml
+  - .ini
+- name: Installers
+  folder: 09_Installers
+  description: インストーラ・実行ファイル・セットアップ用の配布物
+  extensions:
+  - .exe
+  - .msi
+  - .msix
+  - .appx
+  - .dmg
+  - .pkg
+  - .deb
+  - .rpm
+  - .apk
+- name: Ebooks
+  folder: 10_Ebooks
+  description: 電子書籍・マニュアル
+  extensions:
+  - .epub
+  - .mobi
+  - .azw3
+  - .djvu
+  - .cbz
+  - .cbr
+- name: Data
+  folder: 11_Data
+  description: データセット・モデル・バイナリ・実験ログ
+  extensions:
+  - .parquet
+  - .dat
+  - .bin
+  - .safetensors
+  - .onnx
+  - .pkl
+  - .npy
+  - .npz
+  - .db
+  - .sqlite
+  - .log
+rules:
+- match:
+    ext:
+    - .exe
+    - .msi
+    - .msix
+  category: Installers
+  reason: 実行形式はインストーラ扱い
+- match:
+    name_regex: (?i)^(screenshot|スクリーンショット|画面収録)
+  category: Images
+  reason: スクリーンショット命名
+- match:
+    name_regex: (?i)^(screen ?record|録画)
+  category: Video
+  reason: 画面録画の命名
+- match:
+    name_regex: (?i)(invoice|請求書|receipt|領収書)
+  category: Documents
+  reason: 請求書・領収書の命名
+- match:
+    name_regex: (?i)(setup|installer|install)
+  category: Installers
+  reason: セットアップ用の命名
+ai:
+  enabled: true
+  mode: auto
+  max_chars: 1500
+  min_confidence: 0.55
+  sample_for_rules: false
+rename:
+  enabled: false
+  template: '{date:%Y-%m-%d}_{slug}{ext}'
+safety:
+  dry_run_default: true
+  journal_dir: .filemind
+  ignore_dirs:
+  - .filemind
+  - .git
+  - node_modules
+  - __pycache__
+  - $RECYCLE.BIN
+  - System Volume Information
+  ignore_globs:
+  - '*.tmp'
+  - '*.part'
+  - '*.crdownload'
+  - '*.partial'
+  - ~$*
+  - .~lock.*
+  ignore_ext:
+  - .tmp
+  - .part
+  - .crdownload
+  - .partial
+  - .lock
+  - .swp
+  min_size: 1
+  max_files: 20000
+watch:
+  interval: 20
+  settle_seconds: 5
+ui:
+  host: 127.0.0.1
+  port: 8765

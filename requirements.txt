@@ -1,0 +1,10 @@
+# FileMind の依存。
+# どちらも無くても動きます（PyYAML が無ければ config.json、requests が無ければ urllib）。
+PyYAML>=6.0
+requests>=2.31
+
+# 任意: 画像サイズの取得（無い場合はスキップ）
+# Pillow>=10.0
+
+# 任意: PDF本文の抽出（無い場合はファイル名だけで判定）
+# pypdf>=4.0
