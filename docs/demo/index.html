@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>FileMind — 散らかったフォルダを、安全に整理する。</title>
+<style>
+*{box-sizing:border-box}
+:root{--p:#7045e8;--deep:#5630c3;--ink:#222137;--muted:#737185;--line:#e6e5ee;--soft:#f6f4ff;--green:#168563}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:15px;line-height:1.75;background:white;-webkit-font-smoothing:antialiased}
+button,a,summary,label{touch-action:manipulation}
+button,a,summary{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+button{border:0;background:none}
+a{text-decoration:none}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #ac95ff;outline-offset:4px}
+svg{display:block;flex:none}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(1120px,calc(100% - 80px));margin:auto}
+header{border-bottom:1px solid #f0eff5}
+.bar,.brand,nav,.local,.btn,.tag,.path,.actions,.hint,.demo-title,.stepname,.foot,.step-head{display:flex;align-items:center}
+.bar{height:76px;justify-content:space-between}
+.brand{gap:9px;font-size:25px;letter-spacing:-1.1px;font-weight:800;line-height:1}
+.brand svg{width:35px;height:35px}
+nav{gap:33px;font-size:13px;font-weight:600;color:#59576b}
+nav a,.brand,.foot a{min-height:44px;display:flex;align-items:center}
+nav a:hover,.foot a:hover{color:var(--p)}
+.local{gap:7px;font-size:12px;color:#666278;white-space:nowrap}
+.local .i{width:17px;color:var(--green)}
+.hero{display:grid;grid-template-columns:1.09fr 1fr;align-items:center;min-height:495px;padding:52px 0 58px}
+.tag{display:inline-flex;gap:6px;color:var(--deep);background:var(--soft);border:1px solid #ebe5ff;border-radius:40px;padding:4px 12px;font-size:12px;font-weight:650}
+.tag .i{width:15px;height:15px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(35px,3.65vw,53px);line-height:1.36;letter-spacing:-.055em;font-weight:800;margin:18px 0}
+h1 em{font-style:normal;color:var(--p)}
+.lead{font-size:16px;line-height:1.95;color:#666479}
+.cta{display:flex;align-items:center;gap:21px;margin-top:28px}
+.btn{justify-content:center;gap:9px;min-height:46px;padding:0 19px;font-size:14px;font-weight:650;white-space:nowrap;border:1px solid var(--line);border-radius:10px;background:white;transition:background .16s,border-color .16s,box-shadow .16s}
+.btn:not(:disabled):hover{border-color:#b8a4fd;background:#f7f4ff}
+.btn.primary{color:white;background:var(--p);border-color:var(--p);box-shadow:0 4px 9px #6438d423}
+.btn.primary:not(:disabled):hover{background:var(--deep);border-color:var(--deep)}
+.cta .btn{min-height:55px;padding:0 27px;font-size:16px;border-radius:12px;gap:16px}
+.cta small{color:var(--muted);font-size:12px}
+.art{width:100%;min-width:0}
+.art>svg{width:100%;height:auto;overflow:visible}
+#demo{background:#f8f8fc;padding:58px 0 70px;border-block:1px solid #f0eff6}
+.eyebrow{color:var(--p);font-size:11px;letter-spacing:.16em;font-weight:750;margin-bottom:5px}
+h2{font-size:30px;line-height:1.45;letter-spacing:-.045em}
+.demo-title{justify-content:space-between;gap:12px;margin-bottom:23px}
+.demo-title p{color:var(--muted);font-size:13px}
+.demo-title .local{border:1px solid var(--line);background:white;padding:5px 12px;border-radius:30px}
+.panel{background:white;border:1px solid #e7e5ef;border-radius:19px;box-shadow:0 8px 24px #29205206,0 2px 4px #30225903;overflow:hidden}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 25px;border-bottom:1px solid var(--line)}
+.path{gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.path .i{width:24px;height:24px;color:#9574f5;fill:#e4dcff}
+.count{font-size:12px;color:var(--muted);font-weight:500;background:#f4f3f8;border-radius:6px;padding:2px 8px}
+.actions{gap:8px}
+.actions .i{width:17px;height:17px}
+.actions .btn{font-size:13px;min-height:44px;padding:0 16px;gap:7px}
+.btn:disabled{color:#aaa8b8;background:#fafafd;border-color:#ecebf2;cursor:default;box-shadow:none}
+.btn.done{color:var(--green);background:#f2faf7;border-color:#d9f0e7}
+.hint{gap:10px;padding:17px 25px 0;font-size:13px;color:#625e75}
+.state{display:inline-flex;align-items:center;gap:6px;color:var(--deep);font-size:12px;font-weight:650;background:var(--soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+.state:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+.state.ok{color:var(--green);background:#eaf9f2}
+#stage{padding:20px 25px 25px;position:relative}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.file,.folder{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:8px;border-radius:12px;min-height:119px;border:1px solid #eeedf4;background:#fcfcfe;font-size:12px;color:#504d64}
+.file svg{height:55px;width:50px}
+.file span{white-space:nowrap}
+.folder{background:#f8f6ff;border-color:#ece7ff;gap:3px;padding:8px 0;font-weight:650;color:#554285}
+.folder svg{width:66px;height:52px}
+.folder small{font-weight:400;font-size:11px;color:var(--muted)}
+.folder.hit{background:#ece6ff}
+.sub{font-size:12px;font-weight:600;color:var(--muted);margin:18px 0 9px}
+.planlist{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.row{display:grid;align-items:center;grid-template-columns:29px minmax(0,1fr) 23px 1fr 64px;gap:6px;min-height:58px;border-bottom:1px solid #efedf5;font-size:13px;white-space:nowrap}
+.row>svg:first-child{width:27px;height:33px}
+.row .i{color:#aaa5bc;width:16px}
+.dest{display:flex;align-items:center;gap:5px;color:var(--deep);font-weight:600}
+.dest .i{color:#9574f5;fill:#e6deff;width:18px}
+.row label{min-height:44px;display:flex;align-items:center;justify-content:flex-end;gap:5px;cursor:pointer;color:#77738a;font-size:12px}
+input{margin:0;accent-color:var(--p);width:17px;height:17px;cursor:pointer}
+.row.skip>:not(label){opacity:.4}
+.row.skip .dest{text-decoration:line-through}
+.bottom{border-top:1px solid #eeedf4;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 25px;color:#827f93;font-size:12px}
+.bottom span{display:flex;align-items:center;gap:6px}
+.bottom .i{width:15px;height:15px;color:var(--green)}
+#reset{min-height:44px;font-size:12px;color:var(--deep);padding:0 4px}
+[hidden]{display:none!important}
+.section{padding:85px 0}
+.section>.intro{text-align:center;margin-bottom:36px}
+.safety{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.card{border:1px solid var(--line);border-radius:16px;padding:25px}
+.iconbox{background:var(--soft);color:var(--p);width:46px;height:46px;border-radius:13px;display:grid;place-items:center;margin-bottom:18px}
+.iconbox .i{width:24px;height:24px}
+h3{font-size:17px;letter-spacing:-.02em}
+.card p,.step p,.answer{color:var(--muted);font-size:14px;margin-top:8px}
+#install{border-block:1px solid var(--line);background:#fcfcfe}
+.split{display:grid;grid-template-columns:1fr 1.45fr;gap:65px}
+.split .intro>p{color:var(--muted);margin-top:14px;font-size:14px}
+.steps{display:grid;gap:24px}
+.step-head{gap:12px}
+.num{display:grid;place-items:center;width:28px;height:28px;color:var(--p);background:#efebff;font-size:13px;border-radius:50%;font-weight:700}
+code{display:block;color:#564681;background:#f3f1fa;border:1px solid #e9e5f5;padding:12px 16px;margin-top:10px;border-radius:9px;font:14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+code:before{content:"$ ";color:#9984d1}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650;padding:19px 0;min-height:56px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";color:var(--p);font-size:20px;font-weight:400}
+details[open] summary:after{content:"−"}
+.answer{margin:0 0 22px}
+footer{border-top:1px solid var(--line)}
+.foot{justify-content:space-between;padding:24px 0;font-size:12px;color:var(--muted)}
+.foot .brand{font-size:20px;color:var(--ink)}
+.foot .brand svg{width:28px}
+@media(max-width:960px){
+.wrap{width:calc(100% - 48px)}
+.hero{min-height:430px}
+.lead{font-size:14px}
+.cta{gap:12px}
+.cta small{font-size:11px}
+.toolbar{flex-wrap:wrap}
+.grid{gap:8px}
+.safety{grid-template-columns:1fr 1fr}
+.planlist{grid-template-columns:1fr}
+.split{gap:30px}
+nav{gap:20px}
+}
+@media(max-width:760px){
+.wrap{width:calc(100% - 36px)}
+.bar{height:64px}
+.brand{font-size:23px}
+nav{display:none}
+.hero{display:flex;flex-direction:column;align-items:stretch;padding:38px 0 21px}
+h1{font-size:clamp(27px,7.85vw,43px);margin:15px 0;line-height:1.46}
+.lead{font-size:14px;line-height:1.9}
+.cta{margin-top:20px;gap:14px}
+.cta .btn{font-size:15px;min-height:51px;padding:0 20px;gap:12px}
+.cta small{font-size:11px}
+.art{width:min(100%,400px);margin:8px auto 0}
+#demo{padding:39px 0 45px}
+h2{font-size:25px}
+.demo-title{display:block;margin-bottom:17px}
+.demo-title p{font-size:12px;margin-top:5px}
+.demo-title .local{display:none}
+.panel{border-radius:15px}
+.toolbar{padding:15px 12px;gap:13px}
+.path{font-size:15px;gap:8px}
+.actions{width:100%;gap:6px}
+.actions .btn{padding:0 4px;font-size:12px;flex:1;gap:5px;border-radius:8px}
+.actions .i{width:15px}
+.hint{padding:14px 12px 0;align-items:flex-start;gap:7px;font-size:12px;line-height:1.7}
+.state{font-size:11px;padding:2px 7px}
+#stage{padding:15px 12px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.file,.folder{min-height:97px;gap:5px;font-size:11px;border-radius:9px}
+.file svg{height:46px;width:42px}
+.folder svg{height:40px;width:53px}
+.row{font-size:12px;gap:4px;grid-template-columns:24px minmax(0,1.12fr) 16px 1fr 51px;min-height:53px}
+.row>svg:first-child{width:23px;height:29px}
+.row label{font-size:11px;gap:4px}
+.dest{gap:3px}
+.dest .i{width:15px}
+.bottom{font-size:11px;padding:11px 12px;flex-wrap:wrap}
+.section{padding:52px 0}
+.section>.intro{margin-bottom:24px}
+.safety{gap:10px}
+.card{padding:15px 13px}
+.card p{font-size:12px}
+.iconbox{margin-bottom:12px;width:40px;height:40px}
+h3{font-size:15px}
+.split{grid-template-columns:1fr;gap:22px}
+summary{font-size:14px}
+.foot{padding:15px 0}
+}
+@media(max-width:365px){
+.wrap{width:calc(100% - 28px)}
+.actions .i,.dest .i{display:none}
+.file{font-size:10px}
+.cta small{font-size:10px}
+.cta{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){
+html{scroll-behavior:auto}
+*,*:before,*:after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="purple" x1="0" y1="0" x2=".9" y2="1">
+<stop stop-color="#ab91ff"/><stop offset="1" stop-color="#6840db"/>
+</linearGradient>
+<linearGradient id="front" x1=".1" y1="0" x2=".7" y2="1">
+<stop stop-color="#b9a2ff"/><stop offset=".45" stop-color="#9674f8"/><stop offset="1" stop-color="#7650e6"/>
+</linearGradient>
+<symbol id="logo" viewBox="0 0 40 40">
+<path fill="#7145e7" d="M3 9Q3 5 7 5h9l5 5h12q4 0 4 4v16q0 5-5 5H8q-5 0-5-5Z"/>
+<path fill="#d6c9ff" d="M7 14h26v17H7z"/>
+<path fill="url(#purple)" d="M5 19q0-3 4-3h27q4 0 3 4l-2 11q-1 4-5 4H8q-5 0-5-5Z"/>
+<path d="m15 25 4 4 8-8" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 3.5 6v6c0 5 5 8 8.5 10 3.5-2 8.5-5 8.5-10V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 5q0-1 2-1h5l3 3h7q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6Z"/><path d="M3 10h18"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></symbol>
+<symbol id="undo-glyph" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a9 9 0 1 1 2 9"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="pc" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="move" viewBox="0 0 24 24"><path d="M4 6h14m-4-4 4 4-4 4m6 8H6m4-4-4 4 4 4"/></symbol>
+<symbol id="pic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 4-5 5 6"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h10M5 20h7"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M9 17V6l11-3v12M9 9l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
+<symbol id="video" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="m10 9 5 3-5 4Z" fill="currentColor"/></symbol>
+<symbol id="zip" viewBox="0 0 24 24"><path d="M10 2h3v3h-3v3h3v3h-3v3h3M9 15h6v6H9Z"/></symbol>
+<symbol id="other" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></symbol>
+<symbol id="bigfolder" viewBox="0 0 270 190">
+<path fill="#6c42d9" d="M15 30Q15 15 30 15h65q9 0 15 8l13 15h110q15 0 15 15v113q0 15-15 15H28q-13 0-13-14Z"/>
+<path fill="#c2adff" d="M25 52q0-9 9-9h192q10 0 10 10v111H25Z"/>
+<path fill="white" d="M34 48q0-8 9-8h168q10 0 10 10v111H34Z" transform="rotate(-4 130 100)"/>
+<path fill="#e5dcff" d="M39 55h185q10 0 10 10v100H39Z" transform="rotate(3 130 100)"/>
+<path fill="url(#front)" stroke="#8c69ef" d="M15 72q1-12 14-12h221q14 0 11 14l-16 94q-2 13-16 13H28q-13 0-15-13L5 87Q3 72 15 72Z"/>
+<path fill="none" stroke="#cfbfff" stroke-width="2" d="M17 74q2-11 14-11h217"/>
+</symbol>
+</defs>
+</svg>
+<header>
+<div class="wrap bar">
+<a href="#top" class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>FileMind</a>
+<nav><a href="#demo">デモ</a><a href="#safety">安全の約束</a><a href="#install">使い方</a><a href="#faq">よくある質問</a></nav>
+<span class="local"><svg class="i"><use href="#shield"/></svg>ローカル専用</span>
+</div>
+</header>
+<main id="top">
+<section class="wrap hero">
+<div>
+<span class="tag"><svg class="i"><use href="#pc"/></svg>AIなしでも試せる・完全ローカル</span>
+<h1>散らかったフォルダを、<br><em>安全に整理する。</em></h1>
+<p class="lead">写真も書類も、種類ごとにすっきり。<br>移動先を確認してから整理。削除はせず、<br>いつでも元に戻せます。AIは任意で、使う場合も自分の端末のローカルLLMだけ。</p>
+<div class="cta"><a class="btn primary" href="#demo">デモを試す<svg class="i"><use href="#down"/></svg></a><small>準備なし・約1分</small></div>
+</div>
+<div class="art">
+<svg viewBox="0 0 510 390" role="img" aria-label="写真、書類、音楽のファイルが一つのフォルダに集まる様子">
+<defs>
+<pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="#ded5fc"/></pattern>
+<radialGradient id="fade"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+<mask id="mask"><ellipse cx="260" cy="193" rx="260" ry="195" fill="url(#fade)"/></mask>
+<filter id="shadow" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#5136a4" flood-opacity=".13"/></filter>
+<g id="paper"><path d="M11 1h47l22 22v67q0 10-10 10H11Q1 100 1 90V11Q1 1 11 1Z" fill="white" stroke="#e8e4f5" stroke-width="1.4"/><path d="M58 1v14q0 8 8 8h14Z" fill="#ede8fb"/></g>
+</defs>
+<ellipse cx="260" cy="194" rx="250" ry="186" fill="#faf8ff" mask="url(#mask)"/>
+<rect width="510" height="390" fill="url(#dots)" mask="url(#mask)"/>
+<g fill="none" stroke="#b9a4f6" stroke-width="2.2" stroke-dasharray="4 7" stroke-linecap="round">
+<path d="M97 161Q105 218 188 229"/>
+<path d="M253 122Q247 164 259 207"/>
+<path d="M419 163Q411 212 346 229"/>
+</g>
+<g fill="none" stroke="#af95fa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="m161 215 16 12-19 5m88-56 11 14 7-17m101 42-15 14 20 2"/>
+</g>
+<g filter="url(#shadow)">
+<g transform="translate(43 73) rotate(-15 40 50)">
+<use href="#paper"/><rect x="14" y="29" width="52" height="47" rx="8" fill="#e7f2ff"/>
+<g color="#558fe9"><use class="i" href="#pic" x="22" y="34" width="36" height="36"/></g>
+</g>
+<g transform="translate(214 13) rotate(5 40 50)">
+<use href="#paper"/><rect x="14" y="29" width="52" height="47" rx="8" fill="#eee8ff"/>
+<g color="#9265ed"><use class="i" href="#doc" x="24" y="36" width="32" height="32"/></g>
+</g>
+<g transform="translate(380 65) rotate(15 40 50)">
+<use href="#paper"/><rect x="14" y="29" width="52" height="47" rx="8" fill="#ffebf2"/>
+<g color="#e16c9e"><use class="i" href="#music" x="22" y="34" width="36" height="36"/></g>
+</g>
+</g>
+<ellipse cx="260" cy="354" rx="130" ry="15" fill="#eee8ff" opacity=".65"/>
+<g filter="url(#shadow)" transform="translate(123 176) rotate(-3 135 95)">
+<use href="#bigfolder" width="270" height="190"/>
+<path d="M110 116h50m-50 12h33" stroke="white" opacity=".65" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g filter="url(#shadow)">
+<circle cx="371" cy="319" r="32" fill="white"/>
+<circle cx="371" cy="319" r="25" fill="#7650e6"/>
+<path d="m360 319 8 8 15-17" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+</svg>
+</div>
+</section>
+<section id="demo">
+<div class="wrap">
+<div class="demo-title">
+<div><div class="eyebrow">INTERACTIVE DEMO</div><h2>触れるデモ</h2><p>12件のサンプルで、整理の流れを体験してみましょう。</p></div>
+<span class="local"><svg class="i"><use href="#shield"/></svg>実際のファイルには触れません</span>
+</div>
+<div class="panel">
+<div class="toolbar">
+<div class="path"><svg class="i"><use href="#folder"/></svg>ダウンロード<span class="count" id="count">12件</span></div>
+<div class="actions">
+<button class="btn primary" id="plan"><svg class="i"><use href="#list"/></svg>計画を作る</button>
+<button class="btn" id="apply" disabled><svg class="i"><use href="#check"/></svg>整理する</button>
+<button class="btn" id="undo" disabled><svg class="i"><use href="#undo-glyph"/></svg>元に戻す</button>
+</div>
+</div>
+<div class="hint" role="status" aria-live="polite"><span class="state" id="state">未整理</span><span id="message">まず「計画を作る」で、移動先を確認します。</span></div>
+<div id="stage"></div>
+<div class="bottom">
+<span><svg class="i"><use href="#shield"/></svg>削除なし・外部送信なし</span>
+<span id="progress">STEP 1 / 3　計画 ・ plan</span>
+<button id="reset" hidden>計画を取り消す</button>
+</div>
+</div>
+</div>
+</section>
+<section class="wrap section" id="safety">
+<div class="intro"><div class="eyebrow">SAFETY FIRST</div><h2>4つの安全の約束</h2></div>
+<div class="safety">
+<article class="card"><div class="iconbox"><svg class="i"><use href="#move"/></svg></div><h3>削除しない</h3><p>ファイルは移動するだけ。中身の書き換えや、同名ファイルの上書きもしません。</p></article>
+<article class="card"><div class="iconbox"><svg class="i"><use href="#list"/></svg></div><h3>計画が先、実行は後</h3><p>移動する前に、全件の移動先を表示。整理したくないものは個別に除外できます。</p></article>
+<article class="card"><div class="iconbox"><svg class="i"><use href="#undo-glyph"/></svg></div><h3>いつでも戻せる</h3><p>移動前の場所を記録。整理後も undo で元のフォルダに戻せます。</p></article>
+<article class="card"><div class="iconbox"><svg class="i"><use href="#pc"/></svg></div><h3>この端末だけで完結</h3><p>ファイルも名前も外部に送信しません。AIなしでもルールと拡張子で動き、精度を上げたいときだけローカルLLMを足せます。</p></article>
+</div>
+</section>
+<section class="section" id="install">
+<div class="wrap split">
+<div class="intro"><div class="eyebrow">GET STARTED</div><h2>3ステップで始める</h2><p>アカウント登録は不要。AIなしでまず試せます。</p></div>
+<div class="steps">
+<article class="step"><div class="step-head"><span class="num">1</span><h3>取得する</h3></div><code>git clone https://github.com/tatudrag0n/filemind</code></article>
+<article class="step"><div class="step-head"><span class="num">2</span><h3>対象フォルダの計画を確認</h3></div><code>python -m filemind plan --ai off ~/Downloads</code><p>ここではまだ移動しません。</p></article>
+<article class="step"><div class="step-head"><span class="num">3</span><h3>確認した計画を実行</h3></div><code>python -m filemind apply --yes</code><p>戻したいときは python -m filemind undo を使います。</p></article>
+</div>
+</div>
+</section>
+<section class="wrap section split" id="faq">
+<div class="intro"><div class="eyebrow">FAQ</div><h2>よくある質問</h2></div>
+<div>
+<details><summary>AIの準備は必要ですか？</summary><p class="answer">いいえ。ルールと拡張子だけでも整理できます。精度を上げたい場合だけ、自分の端末で動くローカルLLM（Ollama等）を足せます。クラウドには何も送りません。</p></details>
+<details><summary>勝手に移動したり、消したりしませんか？</summary><p class="answer">計画を作るだけでは何も動きません。移動先を確認して「整理する」を押したときだけ移動します。削除機能はありません。</p></details>
+<details><summary>このデモで自分のファイルは変わりますか？</summary><p class="answer">変わりません。デモはページ内の架空のファイルだけを使っています。端末のファイルを読み取らず、ページを再読み込みすると初期状態に戻ります。</p></details>
+</div>
+</section>
+</main>
+<footer><div class="wrap" style="padding:14px 0 0;font-size:12px;color:var(--muted)">このデモは疑似実行です。実際のファイルは変更しません。デモページの形はGPT-6.3 Astra（Arena経由）がダミーデータ指定で生成し、FileMind向けに適応・検証したものです。</div><div class="wrap foot"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>FileMind</a><a href="#demo">もう一度デモを試す ↑</a></div></footer>
+<script>
+const $=id=>document.getElementById(id);
+const types=[
+["写真","pic","#4986df","#e6f1ff"],
+["書類","doc","#8460de","#eee8ff"],
+["音楽","music","#db6198","#ffe8f2"],
+["動画","video","#218e88","#def5f0"],
+["圧縮","zip","#ce8936","#fff0d8"],
+["その他","other","#778199","#edf0f6"]
+];
+const files=[
+["海辺.jpg",0],["メモ.pdf",1],["朝の音.mp3",2],["散歩.mp4",3],
+["資料.zip",4],["設定.dat",5],["草原.png",0],["下書き.txt",1],
+["雨音.wav",2],["夕空.mov",3],["素材.zip",4],["記録.bin",5]
+];
+const stage=$("stage"),plan=$("plan"),apply=$("apply"),undo=$("undo");
+const excluded=new Set();
+let mode="start",busy=false;
+const icon=id=>`<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
+function paper(t){
+const [,id,c,b]=types[t];
+return `<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M8 2h22l12 12v35q0 5-5 5H8q-5 0-5-5V7q0-5 5-5Z" fill="${b}" stroke="${c}" stroke-opacity=".25"/><path d="M30 2v8q0 5 5 5h7Z" fill="${c}" opacity=".38"/><g color="${c}"><use class="i" href="#${id}" x="11" y="19" width="23" height="23"/></g></svg>`;
+}
+function tile(i){
+let [n,t]=files[i];
+return `<div class="file" data-file="${i}">${paper(t)}<span>${n}</span></div>`;
+}
+const indices=files.map((f,i)=>i);
+const selected=()=>indices.filter(i=>!excluded.has(i));
+function folders(empty=false){
+return `<div class="grid">${types.map(([n],t)=>{
+let members=selected().filter(i=>files[i][1]===t);
+if(!members.length)return "";
+return `<div class="folder" data-folder="${t}" title="${members.map(i=>files[i][0]).join("、")}"><svg viewBox="0 0 270 190" aria-hidden="true"><use href="#bigfolder"/></svg>${n}<small>${empty?0:members.length}件</small></div>`;
+}).join("")}</div>`;
+}
+function grid(ids){return `<div class="grid">${ids.map(tile).join("")}</div>`}
+function status(s,m){
+$("state").textContent=s;
+$("message").textContent=m;
+$("state").classList.toggle("ok",mode==="done"||mode==="restored");
+}
+function controls(){
+let initial=mode==="start"||mode==="restored";
+[plan,apply,undo].forEach((b,i)=>{
+let active=[initial,mode==="plan",mode==="done"][i];
+b.disabled=busy||!active||(i===1&&!selected().length);
+b.className="btn"+(active&&!b.disabled?" primary":!busy&&(i===1&&mode==="done")?" done":"");
+});
+$("reset").hidden=mode!=="plan"||busy;
+$("progress").hidden=mode==="plan";
+$("progress").textContent=mode==="done"?"STEP 3 / 3　復元 ・ undo":"STEP 1 / 3　計画 ・ plan";
+}
+function initial(restored=false){
+mode=restored?"restored":"start";
+excluded.clear();
+stage.innerHTML=grid(indices);
+$("count").textContent="12件";
+status(restored?"復元完了":"未整理",restored?"12件すべて元の場所です。もう一度試せます。":"まず「計画を作る」で、移動先を確認します。");
+controls();
+}
+function updatePlan(){
+let n=selected().length;
+$("count").textContent=`移動予定 ${n}件`;
+status("計画 ・ plan",n?`${n}件を確認して「整理する」へ。まだ移動していません。`:"全件が除外されています。除外を解除してください。");
+controls();
+}
+plan.onclick=()=>{
+if(busy)return;
+mode="plan";
+stage.innerHTML=`<div class="planlist">${files.map(([n,t],i)=>`<div class="row">${paper(t)}<span>${n}</span>${icon("arrow")}<span class="dest">${icon("folder")}${types[t][0]}</span><label><input type="checkbox" data-index="${i}" aria-label="${n}を除外">除外</label></div>`).join("")}</div>`;
+updatePlan();
+};
+stage.addEventListener("change",e=>{
+let el=e.target;
+if(mode!=="plan"||busy||el.type!=="checkbox")return;
+let i=Number(el.dataset.index);
+if(el.checked)excluded.add(i);else excluded.delete(i);
+el.closest(".row").classList.toggle("skip",el.checked);
+updatePlan();
+});
+$("reset").onclick=()=>initial();
+function finish(reverse){
+busy=false;
+if(reverse){initial(true);return}
+mode="done";
+let n=selected().length;
+stage.innerHTML=folders()+(excluded.size?`<div class="sub">元の場所に残したファイル ・ ${excluded.size}件</div>${grid(indices.filter(i=>excluded.has(i)))}`:"");
+$("count").textContent=`${new Set(selected().map(i=>files[i][1])).size}フォルダ`;
+status("整理完了",`${n}件を移動しました。「元に戻す」で復元できます。`);
+controls();
+}
+async function run(reverse){
+if(busy||mode!==(reverse?"done":"plan"))return;
+busy=true;
+controls();
+if(matchMedia("(prefers-reduced-motion: reduce)").matches||!Element.prototype.animate){
+finish(reverse);return;
+}
+status(reverse?"復元中":"実行 ・ apply",reverse?"元の場所へ戻しています。":"確認したファイルだけを移動しています。");
+stage.innerHTML=folders(!reverse)+`<div class="sub">${reverse?"元の場所へ復元中":"種類ごとに移動中"}</div>`+grid(indices);
+const jobs=selected().map((i,k)=>{
+let file=stage.querySelector(`[data-file="${i}"]`);
+let folder=stage.querySelector(`[data-folder="${files[i][1]}"]`);
+let a=file.getBoundingClientRect(),b=folder.getBoundingClientRect();
+let dx=b.left+b.width/2-a.left-a.width/2;
+let dy=b.top+b.height/2-a.top-a.height/2;
+let frames=[
+{transform:"translate(0,0) scale(1)",opacity:1},
+{transform:`translate(${dx*.42}px,${dy*.56-12}px) scale(.75)`,opacity:.95,offset:.5},
+{transform:`translate(${dx}px,${dy}px) scale(.13)`,opacity:0}
+];
+file.style.zIndex="2";
+file.style.position="relative";
+let anim=file.animate(reverse?frames.slice().reverse():frames,{duration:560,delay:130+k*69,easing:"cubic-bezier(.3,.1,.25,1)",fill:"both"});
+return anim.finished.then(()=>{
+folder.classList.add("hit");
+let s=folder.querySelector("small");
+s.textContent=(parseInt(s.textContent)+(reverse?-1:1))+"件";
+setTimeout(()=>folder.classList.remove("hit"),190);
+});
+});
+await Promise.allSettled(jobs);
+finish(reverse);
+}
+apply.onclick=()=>run(false);
+undo.onclick=()=>run(true);
+initial();
+</script>
+</body>
+</html>

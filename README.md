@@ -6,6 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
+**触れるデモ:** [docs/demo/index.html](docs/demo/index.html) をブラウザで開くと、plan → 除外 → apply → undo の流れを疑似実行で体験できます（実ファイルは変更しません）。デモページの形は GPT-6.3 Astra（Arena経由）がダミーデータ指定で生成し、FileMind 向けに適応・検証したものです。
+
 `Downloads` みたいなカオスなフォルダを、**完全ローカル**のAIが読んで分類・移動するツール。
 **Windows / Linux / macOS** で同じ設定・同じコマンドが動く。
 
