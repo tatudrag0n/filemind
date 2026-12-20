@@ -27,6 +27,19 @@ def _resolve_roots(cfg: dict, args) -> list[str]:
     return effective_watch(cfg)
 
 
+def _check_roots(roots: list[str]) -> int:
+    """Return 2 (and explain) if any target folder does not exist.
+
+    A missing folder must not look like an empty plan (0件, exit 0):
+    that reads as "nothing happens" to a first-time user.
+    """
+    missing = [r for r in roots if not Path(r).expanduser().exists()]
+    for r in missing:
+        print(f"対象フォルダが存在しません: {Path(r).expanduser()}", file=sys.stderr)
+        print("パスを確認するか、フォルダを作成してから再実行してください。", file=sys.stderr)
+    return 2 if missing else 0
+
+
 def _prepare_cfg(args) -> dict:
     cfg = load_config(getattr(args, "config", None))
     model_spec = getattr(args, "model", None)
@@ -72,26 +85,44 @@ def cmd_doctor(args) -> int:
     print(f"設定: {cfg.get('_config_path', '(既定値)')}")
     print(f"モデル指定: {active_model_label(cfg)}")
 
-    llm = LocalLLM(cfg)
-    status = llm.status()
-    print(f"AI: provider={status.get('provider')} available={status.get('available')}")
-    print(f"    {status.get('detail')}")
-    for extra in status.get("backends", []):
-        print(f"    - {extra.get('provider')}: {extra.get('detail')}")
+    if args.ai == "off":
+        # AIなし確認では接続を試みない（未接続表示で不安にさせない）
+        status = {"provider": "none", "available": True, "detail": "AI無効 (--ai off)。ルールのみで動作します"}
+        print(f"AI: {status['detail']}")
+    else:
+        llm = LocalLLM(cfg)
+        status = llm.status()
+        print(f"AI: provider={status.get('provider')} available={status.get('available')}")
+        print(f"    {status.get('detail')}")
+        for extra in status.get("backends", []):
+            print(f"    - {extra.get('provider')}: {extra.get('detail')}")
 
-    print("利用可能なモデル:")
-    for row in list_models(cfg):
+    if not status.get("available") and args.ai != "off":
+        print("次の一手:")
+        print("    AIなしでまず試す: python -m filemind plan --ai off <対象フォルダ>")
+        print("    AIを使う: Ollama / Strata 等のローカルAIサーバーを起動してから doctor を再実行")
+    print("モデル状態:")
+    for row in list_models(cfg, probe=args.ai != "off"):
         if row["provider"] == "none":
-            continue
-        mark = "o" if row.get("loaded") else ("-" if row.get("available") else "x")
-        print(f"    [{mark}] {row['id']:<26} {row['name']} ({row['provider']})")
+            state = "利用可（AIなし・ルールのみ）"
+        elif not row.get("probed", True):
+            state = "未確認（--ai off）"
+        elif row.get("loaded"):
+            state = "利用可（ロード済）"
+        elif row.get("available"):
+            state = "接続可（モデル未取得）"
+        else:
+            state = "未接続"
+        print(f"    [{state}] {row['id']:<26} {row['name']} ({row['provider']})")
     roots = _resolve_roots(cfg, args)
     if not roots:
         print("監視フォルダ: (未設定) -- paths.watch を設定するか引数で指定してください")
     for root in roots:
         p = Path(root).expanduser()
-        mark = "OK " if p.exists() else "NG "
-        print(f"監視フォルダ: {mark}{p}")
+        if p.exists():
+            print(f"監視フォルダ: OK {p}")
+        else:
+            print(f"監視フォルダ: NG {p}（存在しません。フォルダを作るか、引数か paths.watch で指定してください）")
     print(f"状態ディレクトリ: {state_dir(cfg)}")
     print(f"カテゴリ数: {len(cfg.get('categories', []))} / ルール数: {len(cfg.get('rules', []))}")
     return 0 if status.get("available") or args.ai == "off" else 1
@@ -103,6 +134,9 @@ def cmd_plan(args) -> int:
     if not roots:
         print("対象フォルダがありません。引数か config の paths.watch を指定してください", file=sys.stderr)
         return 2
+    rc = _check_roots(roots)
+    if rc:
+        return rc
 
     llm = None if args.ai == "off" else LocalLLM(cfg)
     plan = build_plan(
@@ -185,6 +219,9 @@ def cmd_watch(args) -> int:
     if not roots:
         print("対象フォルダがありません。引数か config の paths.watch を指定してください", file=sys.stderr)
         return 2
+    rc = _check_roots(roots)
+    if rc:
+        return rc
     return run_watch(
         roots,
         cfg,

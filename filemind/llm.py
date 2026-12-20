@@ -131,6 +131,28 @@ class Backend:
 # --------------------------------------------------------------------------
 # エンドポイントの探索とモデル一覧
 # --------------------------------------------------------------------------
+def _friendly_probe_error(base_url: str, exc: Exception) -> str:
+    """接続失敗を、初見でも次の一手が分かる文にする（生の例外文字列を出さない）。"""
+    text = str(exc).lower()
+    status = getattr(exc, "status", None)
+    if status:
+        return f"接続不可: {base_url} が HTTP {status} を返しました（URLとモデル名を確認してください）"
+    if any(
+        marker in text
+        for marker in (
+            "connection refused",
+            "failed to establish",
+            "errno 111",
+            "winerror 10061",
+            "actively refused",
+        )
+    ):
+        return f"接続不可: {base_url} に接続できません（ローカルAIサーバーが起動していない可能性）"
+    if "timed out" in text or "timeout" in text:
+        return f"接続不可: {base_url} が応答しません（タイムアウト。サーバーの起動状態を確認してください）"
+    return f"接続不可: {base_url} に接続できませんでした（{type(exc).__name__}）"
+
+
 def probe_endpoint(provider: str, base_url: str, timeout: float = 4) -> dict:
     """バックエンドが生きているか + 載っているモデル一覧.
 
@@ -154,10 +176,8 @@ def probe_endpoint(provider: str, base_url: str, timeout: float = 4) -> dict:
             data = body.get("data", []) if isinstance(body, dict) else []
             models = [m.get("id") for m in data if isinstance(m, dict) and m.get("id")]
             info = {"available": True, "models": models, "detail": f"{base_url} ({len(models)} models)"}
-    except HttpError as exc:
-        info = {"available": False, "models": [], "detail": f"接続不可: {exc}"}
-    except Exception as exc:  # noqa: BLE001
-        info = {"available": False, "models": [], "detail": f"接続不可: {type(exc).__name__}: {exc}"}
+    except Exception as exc:  # noqa: BLE001 - HttpError も含め、表示は平易な文に統一する
+        info = {"available": False, "models": [], "detail": _friendly_probe_error(base_url, exc)}
     _PROBE_CACHE[key] = (time.monotonic(), info)
     return info
 

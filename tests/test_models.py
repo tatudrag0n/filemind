@@ -153,8 +153,16 @@ class TestPathsAndPlatform(unittest.TestCase):
         self.assertTrue(same_path(Path("."), Path("./")))
         self.assertFalse(same_path(Path("."), Path("..")))
 
-    def test_default_watch_dir_exists(self) -> None:
-        self.assertTrue(default_watch_dir().exists())
+    def test_default_watch_dir_never_falls_back_to_home(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            with mock.patch("filemind.paths.Path.home", return_value=home):
+                # Downloads が無くてもホーム直下を整理対象にしない
+                self.assertEqual(default_watch_dir(), home / "Downloads")
+                (home / "Downloads").mkdir()
+                self.assertEqual(default_watch_dir(), home / "Downloads")
 
 
 class TestCliParsing(unittest.TestCase):
@@ -198,6 +206,23 @@ class TestCliParsing(unittest.TestCase):
 class TestProbeCache(unittest.TestCase):
     """サーバを後から起動しても「未接続」で固まらないこと."""
 
+    def test_connection_refused_is_explained_plainly(self) -> None:
+        from unittest import mock
+
+        from filemind import llm as mod
+
+        mod.clear_probe_cache()
+        raw = (
+            "HTTPConnectionPool(host='127.0.0.1', port=8080): Max retries exceeded "
+            "(Caused by NewConnectionError: [Errno 111] Connection refused)"
+        )
+        with mock.patch.object(mod, "get_json", side_effect=mod.HttpError(raw)):
+            info = mod.probe_endpoint("strata", "http://127.0.0.1:8080/v1")
+        self.assertFalse(info["available"])
+        self.assertIn("起動していない可能性", info["detail"])
+        self.assertNotIn("HTTPConnectionPool", info["detail"])
+        self.assertNotIn("urllib3", info["detail"])
+
     def test_failed_probe_is_retried(self) -> None:
         from unittest import mock
 
@@ -221,5 +246,57 @@ class TestProbeCache(unittest.TestCase):
         self.assertEqual(third["models"], ["m"])
 
 
+class TestDoctorOutput(unittest.TestCase):
+    """未接続モデルが「使える」ように見えないこと、次の一手が出ること."""
+
+    def test_doctor_labels_unconnected_models_and_next_step(self) -> None:
+        import io
+        from contextlib import redirect_stdout
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from filemind import cli
+
+        rows = [
+            {"id": "inkling", "provider": "strata", "name": "inkling-2-mini-sq-10",
+             "available": False, "loaded": False},
+            {"id": "off", "provider": "none", "name": "none",
+             "available": True, "loaded": False},
+        ]
+        fake_llm = mock.Mock()
+        fake_llm.status.return_value = {
+            "provider": "strata",
+            "available": False,
+            "detail": "接続不可: http://127.0.0.1:8080/v1 に接続できません（ローカルAIサーバーが起動していない可能性）",
+            "backends": [],
+        }
+        args = SimpleNamespace(config=None, model=None, paths=[], ai="auto")
+        buf = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = copy.deepcopy(DEFAULT_CONFIG)
+            cfg["paths"]["watch"] = [tmp]
+            cfg["safety"]["journal_dir"] = str(Path(tmp) / ".filemind")
+            with mock.patch.object(cli, "load_config", return_value=cfg), \
+                 mock.patch.object(cli, "resolve_model_spec", side_effect=lambda c, s: c), \
+                 mock.patch.object(cli, "LocalLLM", return_value=fake_llm), \
+                 mock.patch.object(cli, "list_models", return_value=rows):
+                with redirect_stdout(buf):
+                    code = cli.cmd_doctor(args)
+        out = buf.getvalue()
+        self.assertEqual(code, 1)  # AI前提のdoctorは未接続を失敗として返す（従来通り）
+        self.assertIn("[未接続] inkling", out)
+        self.assertIn("[利用可（AIなし・ルールのみ）] off", out)
+        self.assertIn("plan --ai off", out)
+        self.assertNotIn("[x]", out)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCheckRoots(unittest.TestCase):
+    def test_missing_root_is_error_not_empty_plan(self) -> None:
+        from filemind.cli import _check_roots
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(_check_roots([d]), 0)
+            self.assertEqual(_check_roots([str(Path(d) / "nope")]), 2)

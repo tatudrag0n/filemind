@@ -18,19 +18,30 @@
 
 ---
 
-## 1. インストール
+## 1. インストールと、まずAIなしで試す
+
+ローカルAIの用意は後回しで構いません。決定論ルールと拡張子だけでも `plan`（移動計画の表示。何も動きません）は試せます。
 
 ```bash
-git clone <this repo> filemind   # またはフォルダをコピー
+git clone https://github.com/tatudrag0n/filemind
 cd filemind
+python -m filemind doctor --ai off ~/Downloads   # 環境チェック（AIなし）
+python -m filemind plan --ai off ~/Downloads     # 計画を見る（何も動かない）
+```
+
+対象フォルダは自分の環境に合わせて変えてください。計画の見え方が分かったら、設定とAIを足します。
+
+```bash
 python -m filemind init          # config.yaml を生成
-python -m filemind doctor        # 環境チェック
+python -m filemind doctor        # AI接続込みの環境チェック
 ```
 
 - Windows: `python` / Linux・macOS: `python3`（以下 `python` と書きます）
 - 推奨パッケージ（無くても動く）: `pip install pyyaml requests` ／ 画像サイズは `Pillow`、PDF本文は `pypdf`
 
-## 2. ローカルAIを用意する
+## 2. ローカルAIを用意する（任意・精度を上げたいとき）
+
+AIが無くてもルール／拡張子／キーワードで分類できます。以下は、決められないファイルをAIに判定させたい場合の準備です。
 
 ### A. Strata（既定・高精度／画像対応）
 
@@ -200,7 +211,7 @@ ai:
 python -m unittest discover -s tests -v
 ```
 
-37件（plan / apply / undo / 重複 / 衝突 / journal / 安全 / モデル選択 / OS差分 / CLI解析）。
+41件（plan / apply / undo / 重複 / 衝突 / journal / 安全 / モデル選択 / OS差分 / CLI解析 / doctor表示）。
 Windows と WSL(Ubuntu) の両方で実行確認済み。
 
 ## 10. コマンド一覧

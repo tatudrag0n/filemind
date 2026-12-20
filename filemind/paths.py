@@ -25,13 +25,17 @@ def home() -> Path:
 
 
 def default_watch_dir() -> Path:
-    """既定の整理対象。OSごとの「ダウンロード」を探し、無ければホーム。"""
-    candidates = ["Downloads", "ダウンロード", "ダウンロード (Downloads)", "Desktop"]
+    """既定の整理対象。OSごとの「ダウンロード」を探す。
+
+    見つからなくてもホーム直下には落とさない（ホーム全体が整理対象になる事故防止）。
+    その場合は ``~/Downloads`` を返し、存在しないことは doctor が案内する。
+    """
+    candidates = ["Downloads", "ダウンロード", "ダウンロード (Downloads)"]
     for name in candidates:
         p = Path.home() / name
         if p.is_dir():
             return p
-    return Path.home()
+    return Path.home() / "Downloads"
 
 
 def data_dir() -> Path:
