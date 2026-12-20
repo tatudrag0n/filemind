@@ -1,5 +1,7 @@
 # FileMind — ローカルAIで動く自動ファイル管理
 
+> **FileMind** is a local-first AI file organizer for Windows / Linux / macOS. It reads a chaotic folder (like `Downloads`), shows you a move plan first, and can undo everything after applying. It never deletes files and never sends anything to the cloud — classification runs on your own local LLM (Ollama / Strata / any OpenAI-compatible server on `127.0.0.1`).
+
 ![CI](https://github.com/tatudrag0n/filemind/actions/workflows/ci.yml/badge.svg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
